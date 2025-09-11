@@ -26,7 +26,16 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
+#define MAX_ITER 100
 
+#define FIXED_SHIFT 16
+#define FIXED_ONE   (1 << FIXED_SHIFT)
+
+#define TO_FIXED(x) ((int32_t)((x) * FIXED_ONE))
+#define TO_FLOAT(x) ((float)(x) / FIXED_ONE)
+
+#define FIXED_MUL(a, b) ((int32_t)(((int64_t)(a) * (b)) >> FIXED_SHIFT))
+#define FIXED_DIV(a, b) ((int32_t)(((int64_t)(a) << FIXED_SHIFT) / (b)))
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
@@ -44,7 +53,13 @@
 /* USER CODE BEGIN PV */
 //TODO: Define variables you think you might need
 // - Performance timing variables (e.g execution time, throughput, pixels per second, clock cycles)
-
+uint32_t start_time = 0;
+uint32_t end_time = 0;
+uint32_t execution_time = 0;
+uint64_t checksum = 0;
+//initial width and height maybe or you might opt for an array??
+uint16_t widths[]  = {128, 160, 192, 224, 256};
+uint16_t heights[] = {128, 160, 192, 224, 256};
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -52,7 +67,8 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 /* USER CODE BEGIN PFP */
 //TODO: Define any function prototypes you might need such as the calculate Mandelbrot function among others
-
+uint64_t calculate_mandelbrot_fixed_point_arithmetic(int width, int height, int max_iterations);
+uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -91,6 +107,31 @@ int main(void)
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
 
+  //TODO: Visual indicator: Turn on LED0 to signal processing start
+  	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
+
+  	  //TODO: Benchmark and Profile Performance
+  	  start_time = HAL_GetTick();
+
+  	  //Call the Mandelbrot Function and store the output in the checksum variable defined initially
+  	  int CurrentDims = 0;
+  	  checksum = calculate_mandelbrot_fixed_point_arithmetic(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
+
+  	  //Record the end time
+  	  end_time = HAL_GetTick();
+
+  	  //Calculate the execution time
+  	  execution_time = end_time - start_time;
+
+  	  //TODO: Visual indicator: Turn on LED1 to signal processing start
+  	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);
+
+  	  //TODO: Keep the LEDs ON for 2s
+  	  HAL_Delay(2000);
+
+  	  //TODO: Turn OFF LEDs
+  	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
+  	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_RESET);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -98,21 +139,10 @@ int main(void)
   while (1)
   {
     /* USER CODE END WHILE */
-
-    /* USER CODE BEGIN 3 */
-	  //TODO: Visual indicator: Turn on LED0 to signal processing start
-
-
-	  //TODO: Benchmark and Profile Performance
-
-
-	  //TODO: Visual indicator: Turn on LED1 to signal processing start
-
-
-	  //TODO: Keep the LEDs ON for 2s
-
-	  //TODO: Turn OFF LEDs
   }
+    /* USER CODE BEGIN 3 */
+
+
   /* USER CODE END 3 */
 }
 
@@ -199,7 +229,74 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 //TODO: Function signatures you defined previously , implement them here
+uint64_t calculate_mandelbrot_fixed_point_arithmetic(int width, int height, int max_iterations) {
+    uint64_t mandelbrot_sum = 0;
 
+
+    int32_t scaleX = FIXED_DIV(TO_FIXED(3.5), TO_FIXED(width));
+    int32_t scaleY = FIXED_DIV(TO_FIXED(2.0), TO_FIXED(height));
+
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            //Convert pixel to complex plane (fixed-point)
+            int32_t Xo = FIXED_MUL(TO_FIXED(x), scaleX) - TO_FIXED(2.5);
+            int32_t Yo = FIXED_MUL(TO_FIXED(y), scaleY) - TO_FIXED(1.0);
+
+            int32_t Xi = 0;
+            int32_t Yi = 0;
+            int Iters = 0;
+
+            while (Iters < max_iterations) {
+
+                int32_t Xi2 = FIXED_MUL(Xi, Xi);
+                int32_t Yi2 = FIXED_MUL(Yi, Yi);
+                if ((Xi2 + Yi2) > TO_FIXED(4.0))
+                    break;
+
+                int32_t TwoXY = FIXED_MUL(FIXED_MUL(Xi, Yi), TO_FIXED(2.0));
+                int32_t new_Xi = Xi2 - Yi2 + Xo;
+                Yi = TwoXY + Yo;
+                Xi = new_Xi;
+
+                Iters++;
+            }
+
+            mandelbrot_sum += Iters;
+        }
+    }
+
+    return mandelbrot_sum;
+}
+
+
+uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations){
+
+    uint64_t mandelbrot_sum = 0;
+  	//TODO: Complete the function implementation
+    double Xo = 0;
+    double Yo = 0;
+    for (int y = 0; y<height; y++){
+		for (int x = 0; x<width; x++){
+
+			Xo = ((double)x/width) * 3.5 - 2.5;
+			Yo = ((double)y/height) * 2.0 - 1.0;
+
+			double Xi = 0;
+			double Yi = 0;
+			int Iters = 0;
+			while ( (Iters<max_iterations) && ( (Xi*Xi + Yi*Yi)<=4.0) ){
+				double temp = Xi*Xi - Yi*Yi + Xo;
+				Yi = 2 * Xi * Yi + Yo;
+				Xi = temp;
+				Iters++;
+			}
+			mandelbrot_sum+=Iters;
+		}
+    }
+
+  	return mandelbrot_sum;
+
+}
 /* USER CODE END 4 */
 
 /**
