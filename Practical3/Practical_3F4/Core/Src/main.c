@@ -60,7 +60,7 @@ uint64_t checksum = 0;
 //initial width and height maybe or you might opt for an array??
 uint16_t widths[]  = {128, 160, 192, 224, 256};
 uint16_t heights[] = {128, 160, 192, 224, 256};
-int ITERATIONS[] = {100,250,500,750,1000};
+//int ITERATIONS[] = {100,250,500,750,1000};
 
 /* USER CODE END PV */
 
@@ -68,6 +68,7 @@ int ITERATIONS[] = {100,250,500,750,1000};
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 /* USER CODE BEGIN PFP */
+void DWT_Init(void);
 //TODO: Define any function prototypes you might need such as the calculate Mandelbrot function among others
 uint64_t calculate_mandelbrot_fixed_point_arithmetic(int width, int height, int max_iterations);
 uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations);
@@ -109,16 +110,22 @@ int main(void)
   MX_GPIO_Init();
   /* USER CODE BEGIN 2 */
 
+  /*DWT Cycle Counter Init*/
+  DWT_Init();
+
   //TODO: Visual indicator: Turn on LED0 to signal processing start
   	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
-  	  int MAX_ITER = ITERATIONS[1];
+  	  int MAX_ITER = 100; //ITERATIONS[0]; //Hard Coded for 100 max Iterations
 
-  	  int CurrentDims = 0;
+  	  int CurrentDims = 0; //Assume height and width are the same.
   	  //TODO: Benchmark and Profile Performance
   	  start_time = HAL_GetTick();
+  	  //Start cycle count
+  	  uint32_t start_cycles = DWT->CYCCNT;
+
+  	  int num_pixels = widths[CurrentDims]*heights[CurrentDims];
 
   	  //Call the Mandelbrot Function and store the output in the checksum variable defined initially
-
   	  checksum = calculate_mandelbrot_fixed_point_arithmetic(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
 
   	  //Record the end time
@@ -126,6 +133,23 @@ int main(void)
 
   	  //Calculate the execution time
   	  execution_time = end_time - start_time;
+  	  //End cycle count
+  	  uint32_t end_cycles = DWT->CYCCNT;
+
+  	  //Get number of cycles
+  	  uint32_t elapsed_cycles = end_cycles - start_cycles;
+
+  	  //Calculate throughput
+  	  // Using cycles
+  	  float cycles_per_pixel = (float)elapsed_cycles / num_pixels;
+
+
+  	  float cpu_freq_hz = HAL_RCC_GetHCLKFreq();
+  	  float seconds = (float)elapsed_cycles / cpu_freq_hz;
+
+  	  // Pixels per second
+  	  float throughput = num_pixels / seconds;
+
 
   	  //TODO: Visual indicator: Turn on LED1 to signal processing start
   	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);
@@ -149,6 +173,20 @@ int main(void)
 
   /* USER CODE END 3 */
 }
+
+
+
+/**
+  * @brief DWT Cycle Counter Configuration
+  * @retval None
+  */
+void DWT_Init(void){
+	// Enable DWT cycle counter
+	CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;  // Enable DWT
+	DWT->CYCCNT = 0;                                // Reset counter
+	DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;            // Enable counter
+}
+
 
 /**
   * @brief System Clock Configuration
