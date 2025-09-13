@@ -338,7 +338,7 @@ uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations){
 			Xo = ((double)x/width) * 3.5 - 2.5;
 			Yo = ((double)y/height) * 2.0 - 1.0;
 
-			double Xi = 0;
+			double Xi =0;
 			double Yi = 0;
 			int Iters = 0;
 			while ( (Iters<max_iterations) && ( (Xi*Xi + Yi*Yi)<=4.0) ){
