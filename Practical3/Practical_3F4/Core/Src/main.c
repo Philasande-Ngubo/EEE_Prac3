@@ -111,14 +111,15 @@ int main(void)
 
   //TODO: Visual indicator: Turn on LED0 to signal processing start
   	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
-  	  int CurrentDims = 0;
   	  int MAX_ITER = ITERATIONS[1];
+
+  	  int CurrentDims = 0;
   	  //TODO: Benchmark and Profile Performance
   	  start_time = HAL_GetTick();
 
   	  //Call the Mandelbrot Function and store the output in the checksum variable defined initially
 
-  	  checksum = calculate_mandelbrot_double(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
+  	  checksum = calculate_mandelbrot_fixed_point_arithmetic(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
 
   	  //Record the end time
   	  end_time = HAL_GetTick();
@@ -130,7 +131,7 @@ int main(void)
   	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_1, GPIO_PIN_SET);
 
   	  //TODO: Keep the LEDs ON for 2s
-  	  HAL_Delay(900);
+  	  HAL_Delay(400);
 
   	  //TODO: Turn OFF LEDs
   	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_RESET);
