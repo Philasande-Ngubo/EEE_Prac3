@@ -53,10 +53,10 @@
 /* USER CODE BEGIN PV */
 //TODO: Define variables you think you might need
 // - Performance timing variables (e.g execution time, throughput, pixels per second, clock cycles)
-uint32_t start_time = 0;
-uint32_t end_time = 0;
 uint32_t execution_time = 0;
 uint64_t checksum = 0;
+float throughput = 0;
+uint32_t elapsed_cycles = 0;
 //initial width and height maybe or you might opt for an array??
 uint16_t widths[]  = {128, 160, 192, 224, 256};
 uint16_t heights[] = {128, 160, 192, 224, 256};
@@ -69,6 +69,7 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 /* USER CODE BEGIN PFP */
 void DWT_Init(void);
+void TIM2_Init(void);
 //TODO: Define any function prototypes you might need such as the calculate Mandelbrot function among others
 uint64_t calculate_mandelbrot_fixed_point_arithmetic(int width, int height, int max_iterations);
 uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations);
@@ -118,37 +119,44 @@ int main(void)
   	  int MAX_ITER = 100; //ITERATIONS[0]; //Hard Coded for 100 max Iterations
 
   	  int CurrentDims = 0; //Assume height and width are the same.
+
+  	  //TIM2_Init();
+
+
   	  //TODO: Benchmark and Profile Performance
-  	  start_time = HAL_GetTick();
-  	  //Start cycle count
+  	  uint32_t start_time = HAL_GetTick();
+  	  //Start cycle count using more accurate DWT
   	  uint32_t start_cycles = DWT->CYCCNT;
 
-  	  int num_pixels = widths[CurrentDims]*heights[CurrentDims];
+  	  //Use timer 2
+  	  //uint32_t start_cycles = TIM2->CNT;
 
+
+  	  int num_pixels = widths[CurrentDims]*heights[CurrentDims];
   	  //Call the Mandelbrot Function and store the output in the checksum variable defined initially
-  	  checksum = calculate_mandelbrot_fixed_point_arithmetic(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
+  	  checksum = calculate_mandelbrot_double(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
 
   	  //Record the end time
-  	  end_time = HAL_GetTick();
+  	  uint32_t end_time = HAL_GetTick();
+  	  //use more accurate DWT
+  	  uint32_t end_cycles = DWT->CYCCNT;
 
   	  //Calculate the execution time
   	  execution_time = end_time - start_time;
-  	  //End cycle count
-  	  uint32_t end_cycles = DWT->CYCCNT;
-
   	  //Get number of cycles
-  	  uint32_t elapsed_cycles = end_cycles - start_cycles;
+	  elapsed_cycles = end_cycles - start_cycles;
+
+
+  	  //Use Timer 2
+  	  //uint32_t end_cycles = TIM2->CNT;
+
 
   	  //Calculate throughput
-  	  // Using cycles
-  	  float cycles_per_pixel = (float)elapsed_cycles / num_pixels;
-
-
   	  float cpu_freq_hz = HAL_RCC_GetHCLKFreq();
   	  float seconds = (float)elapsed_cycles / cpu_freq_hz;
 
   	  // Pixels per second
-  	  float throughput = num_pixels / seconds;
+  	  throughput = num_pixels / seconds;
 
 
   	  //TODO: Visual indicator: Turn on LED1 to signal processing start
@@ -187,6 +195,13 @@ void DWT_Init(void){
 	DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;            // Enable counter
 }
 
+void TIM2_Init(void){
+	__HAL_RCC_TIM2_CLK_ENABLE();
+
+	TIM2->PSC = 0;       // Prescaler = 0 → timer runs at CPU clock (48 MHz)
+	TIM2->ARR = 0xFFFFFFFF; // Auto-reload = max
+	TIM2->CR1 |= TIM_CR1_CEN; // Enable timer
+}
 
 /**
   * @brief System Clock Configuration
@@ -339,6 +354,39 @@ uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations){
   	return mandelbrot_sum;
 
 }
+
+uint64_t calculate_mandelbrot_float(int width, int height, int max_iterations) {
+
+    uint64_t mandelbrot_sum = 0;
+
+    float Xo = 0.0f;
+    float Yo = 0.0f;
+
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+
+            Xo = ((float)x / width) * 3.5f - 2.5f;
+            Yo = ((float)y / height) * 2.0f - 1.0f;
+
+            float Xi = 0.0f;
+            float Yi = 0.0f;
+            int Iters = 0;
+
+            while ((Iters < max_iterations) && ((Xi * Xi + Yi * Yi) <= 4.0f)) {
+                float temp = Xi * Xi - Yi * Yi + Xo;
+                Yi = 2.0f * Xi * Yi + Yo;
+                Xi = temp;
+                Iters++;
+            }
+
+            mandelbrot_sum += Iters;
+        }
+    }
+
+    return mandelbrot_sum;
+}
+
+
 /* USER CODE END 4 */
 
 /**
