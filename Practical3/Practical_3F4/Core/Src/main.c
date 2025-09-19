@@ -75,6 +75,12 @@ uint64_t calculate_mandelbrot_fixed_point_arithmetic(int width, int height, int 
 uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations);
 //uint64_t calculate_mandelbrot_float(int width, int height, int max_iterations);
 /* USER CODE END PFP */
+// Fixed-point constants using your SCALE macro
+#define FP_2_5 ((int64_t)2.5 * SCALE)    // 2.5 * SCALE
+#define FP_3_5 ((int64_t)3.5 * SCALE)    // 3.5 * SCALE
+#define FP_1_0 (SCALE)                   // 1.0 * SCALE
+#define FP_2_0 (2 * SCALE)               // 2.0 * SCALE
+#define FP_4_0 (4 * SCALE)               // 4.0 * SCALE
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
@@ -292,42 +298,48 @@ static void MX_GPIO_Init(void)
 uint64_t calculate_mandelbrot_fixed_point_arithmetic(int width, int height, int max_iterations) {
     uint64_t mandelbrot_sum = 0;
 
-
-    int32_t scaleX = FIXED_DIV(TO_FIXED(3.5), TO_FIXED(width));
-    int32_t scaleY = FIXED_DIV(TO_FIXED(2.0), TO_FIXED(height));
-
     for (int y = 0; y < height; y++) {
+        // y0 = (y / height) * 2.0 - 1.0
+        int32_t y0 = ((int32_t)y * FP_2_0) / height - FP_1_0;
+
         for (int x = 0; x < width; x++) {
-            //Convert pixel to complex plane (fixed-point)
-            int32_t Xo = FIXED_MUL(TO_FIXED(x), scaleX) - TO_FIXED(2.5);
-            int32_t Yo = FIXED_MUL(TO_FIXED(y), scaleY) - TO_FIXED(1.0);
+            // x0 = (x / width) * 3.5 - 2.5
+            int32_t x0 = ((int32_t)x * FP_3_5) / width - FP_2_5;
 
-            int32_t Xi = 0;
-            int32_t Yi = 0;
-            int Iters = 0;
+            int32_t xi = 0;
+            int32_t yi = 0;
+            int iteration = 0;
 
-            while (Iters < max_iterations) {
+            // Main iteration loop
+            while (iteration < max_iterations) {
+                // Calculate xi*xi + yi*yi in fixed-point
+                // Use int64_t for intermediate calculations to prevent overflow
+                int64_t xi_squared = ((int64_t)xi * xi) / SCALE;
+                int64_t yi_squared = ((int64_t)yi * yi) / SCALE;
 
-                int32_t Xi2 = FIXED_MUL(Xi, Xi);
-                int32_t Yi2 = FIXED_MUL(Yi, Yi);
-                if ((Xi2 + Yi2) > TO_FIXED(4.0))
+                // Check if xi^2 + yi^2 <= 4.0
+                if (xi_squared + yi_squared > FP_4_0) {
                     break;
+                }
 
-                int32_t TwoXY = FIXED_MUL(FIXED_MUL(Xi, Yi), TO_FIXED(2.0));
-                int32_t new_Xi = Xi2 - Yi2 + Xo;
-                Yi = TwoXY + Yo;
-                Xi = new_Xi;
+                // temp = xi^2 - yi^2 + x0
+                int32_t temp = (int32_t)(xi_squared - yi_squared) + x0;
 
-                Iters++;
+                // yi = 2 * xi * yi + y0
+                yi = (int32_t)(((int64_t)2 * xi * yi) / SCALE) + y0;
+
+                // xi = temp
+                xi = temp;
+
+                iteration++;
             }
 
-            mandelbrot_sum += Iters;
+             mandelbrot_sum += iteration;
         }
     }
 
     return mandelbrot_sum;
 }
-
 
 uint64_t calculate_mandelbrot_double(int width, int height, int max_iterations){
 
