@@ -55,8 +55,8 @@
 // - Performance timing variables (e.g execution time, throughput, pixels per second, clock cycles)
 uint32_t execution_time = 0;
 uint64_t checksum = 0;
-//float throughput = 0;
-//uint32_t elapsed_cycles = 0;
+float throughput = 0;
+uint32_t elapsed_cycles = 0;
 //initial width and height maybe or you might opt for an array??
 uint16_t widths[]  = {320,960,1280,1600,1920};
 uint16_t heights[] = {240,540,720,900,1080};
@@ -119,7 +119,7 @@ int main(void)
   	  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
   	  int MAX_ITER = 100; //ITERATIONS[0]; //Hard Coded for 100 max Iterations
 
-  	  int CurrentDims = 4; //Assume height and width are the same.
+  	  int CurrentDims = 0; //Assume height and width are the same.
 
   	  //TIM2_Init();
 
@@ -127,25 +127,27 @@ int main(void)
   	  //TODO: Benchmark and Profile Performance
   	  uint32_t start_time = HAL_GetTick();
   	  //Start cycle count using more accurate DWT
-  	  //uint32_t start_cycles = DWT->CYCCNT;
+  	  uint32_t start_cycles = DWT->CYCCNT;
 
   	  //Use timer 2
   	  //uint32_t start_cycles = TIM2->CNT;
 
 
-  	  //int num_pixels = widths[CurrentDims]*heights[CurrentDims];
+  	  int num_pixels = widths[CurrentDims]*heights[CurrentDims];
   	  //Call the Mandelbrot Function and store the output in the checksum variable defined initially
-  	  checksum = calculate_mandelbrot_fixed_point_arithmetic(widths[CurrentDims],heights[CurrentDims],MAX_ITER);
+  	  //widths[CurrentDims}
+  	  //heights[CurrentDims]
+  	  checksum = calculate_mandelbrot_fixed_point_arithmetic(200,300,MAX_ITER);
 
   	  //Record the end time
   	  uint32_t end_time = HAL_GetTick();
   	  //use more accurate DWT
-  	  //uint32_t end_cycles = DWT->CYCCNT;
+  	  uint32_t end_cycles = DWT->CYCCNT;
 
   	  //Calculate the execution time
   	  execution_time = end_time - start_time;
   	  //Get number of cycles
-	  //elapsed_cycles = end_cycles - start_cycles;
+	  elapsed_cycles = end_cycles - start_cycles;
 
 
   	  //Use Timer 2
@@ -153,11 +155,11 @@ int main(void)
 
 
   	  //Calculate throughput
-  	  //float cpu_freq_hz = HAL_RCC_GetHCLKFreq();
-  	  //float seconds = (float)elapsed_cycles / cpu_freq_hz;
+  	  float cpu_freq_hz = HAL_RCC_GetHCLKFreq();
+  	  float seconds = (float)elapsed_cycles / cpu_freq_hz;
 
   	  // Pixels per second
-  	  //throughput = num_pixels / seconds;
+  	  throughput = num_pixels / seconds;
 
 
   	  //TODO: Visual indicator: Turn on LED1 to signal processing start
